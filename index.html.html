@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>포켓몬 구구단 모험</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #fce4ec; /* 달콤한 파스텔 핑크 */
+            background-image: radial-gradient(#ffcdd2 20%, transparent 20%),
+                              radial-gradient(#ffcdd2 20%, transparent 20%);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #4a4a4a;
+            box-sizing: border-box;
+            padding: 10px;
+        }
+
+        /* 메인 도감 컨테이너 */
+        #game-container {
+            background-color: #ef5350; /* 포켓덱스 레드 */
+            border-radius: 30px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            padding: 25px 20px;
+            border: 8px solid #c62828;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        /* 포켓덱스 전면 램프 데코 */
+        .pokedex-decor {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .main-lens {
+            width: 45px;
+            height: 45px;
+            background: radial-gradient(circle, #81d4fa, #0288d1);
+            border: 4px solid white;
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .sub-light {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1.5px solid #333;
+        }
+        .light-red { background-color: #ff1744; box-shadow: 0 0 5px #ff1744; }
+        .light-yellow { background-color: #ffea00; box-shadow: 0 0 5px #ffea00; }
+        .light-green { background-color: #00e676; box-shadow: 0 0 5px #00e676; }
+
+        /* 내부 디스플레이 액정 화면 */
+        .display-screen {
+            background-color: #ffffff;
+            border: 12px solid #b0bec5;
+            border-radius: 15px;
+            padding: 20px 15px;
+            min-height: 420px;
+            box-shadow: inset 0 5px 10px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+        }
+
+        h1 {
+            color: #d32f2f;
+            font-size: 28px;
+            margin: 10px 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: #0288d1;
+            font-size: 20px;
+            margin: 5px 0 15px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 공통 프리미엄 버튼 */
+        button {
+            font-family: 'Jua', sans-serif;
+            background-color: #ffca28; /* 포켓몬 골드옐로우 */
+            border: 3px solid #f57f17;
+            border-radius: 20px;
+            padding: 12px 24px;
+            font-size: 18px;
+            color: #3e2723;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            box-shadow: 0 4px 0 #f57f17;
+            margin: 5px;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0px 0 #f57f17;
+        }
+
+        button:disabled {
+            background-color: #cfd8dc !important;
+            border-color: #90a4ae !important;
+            box-shadow: 0 4px 0 #90a4ae !important;
+            cursor: not-allowed;
+            color: #78909c;
+        }
+
+        /* 그리드 선택 버튼 */
+        .grid-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 15px;
+        }
+
+        .btn-option {
+            background-color: #e3f2fd;
+            border: 2px solid #90caf9;
+            box-shadow: 0 3px 0 #90caf9;
+            color: #1565c0;
+            padding: 8px 5px;
+            font-size: 16px;
+            border-radius: 12px;
+        }
+
+        .btn-option.selected {
+            background-color: #ff8a65;
+            border-color: #d84315;
+            box-shadow: 0 3px 0 #d84315;
+            color: white;
+            animation: pulse 0.6s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        /* 파트너 포켓몬 장식 */
+        .partner-ditto {
+            width: 120px;
+            height: 120px;
+            margin: 20px 0;
+            image-rendering: pixelated;
+            animation: bounce 2s infinite ease-in-out;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0) scaleY(1); }
+            50% { transform: translateY(-10px) scaleY(0.9); }
+        }
+
+        /* 로딩 몬스터볼 */
+        .pokeball-spinner {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(to bottom, #ef5350 50%, white 50%);
+            border: 4px solid #333;
+            border-radius: 50%;
+            position: relative;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+        .pokeball-spinner::before {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 6px;
+            background-color: #333;
+            top: 27px;
+            left: -4px;
+        }
+        .pokeball-spinner::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background-color: white;
+            border: 4px solid #333;
+            border-radius: 50%;
+            top: 18px;
+            left: 18px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 인게임 포켓몬 등장 영역 */
+        .wild-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            min-height: 180px;
+            justify-content: center;
+        }
+
+        .wild-badge {
+            background-color: #ffe082;
+            border: 2px solid #ffb300;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .pokemon-name {
+            font-size: 24px;
+            margin: 0 0 10px 0;
+            color: #d32f2f;
+        }
+
+        .pokemon-sprite-container {
+            width: 130px;
+            height: 130px;
+            background-color: #f1f8e9;
+            border-radius: 50%;
+            border: 4px dashed #8bc34a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .pokemon-sprite {
+            width: 110px;
+            height: 110px;
+            object-fit: contain;
+            transition: all 0.3s ease;
+        }
+
+        /* 잡혔을 때의 몬스터볼 축소 이펙트 */
+        .captured-animation {
+            transform: scale(0) rotate(720deg);
+            opacity: 0;
+        }
+
+        /* 도망가거나 버둥거릴 때의 흔들림 애니메이션 */
+        .shake-animation {
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            20% { transform: translateX(-8px) rotate(-3deg); }
+            40% { transform: translateX(6px) rotate(3deg); }
+            60% { transform: translateX(-5px) rotate(-2deg); }
+            80% { transform: translateX(4px) rotate(2deg); }
+        }
+
+        /* 미니 현황판 (몬스터볼 게이지) */
+        .status-gauge {
+            display: flex;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .gauge-ball {
+            width: 18px;
+            height: 18px;
+            background-size: cover;
+            opacity: 0.3;
+            transition: all 0.3s;
+        }
+
+        /* 몬스터볼 상태 디자인 */
+        .gauge-ball.active {
+            opacity: 1;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+            animation: bounce 1s infinite alternate;
+        }
+
+        /* 수학 수식 */
+        #question-text {
+            font-size: 44px;
+            color: #2c3e50;
+            margin: 15px 0;
+            letter-spacing: 2px;
+        }
+
+        #answer-input {
+            font-family: 'Jua', sans-serif;
+            font-size: 28px;
+            width: 130px;
+            padding: 10px;
+            text-align: center;
+            border: 4px solid #0288d1;
+            border-radius: 18px;
+            outline: none;
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.1);
+            transition: border-color 0.2s;
+        }
+
+        #answer-input:focus {
+            border-color: #e53935;
+        }
+
+        #answer-input:disabled {
+            background-color: #eceff1;
+            color: #78909c;
+        }
+
+        /* 결과 화면의 획득 도감 목록 */
+        .captured-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+            max-height: 200px;
+            overflow-y: auto;
+            background-color: #f5f5f5;
+            padding: 10px;
+            border-radius: 12px;
+            border: 2px solid #e0e0e0;
+            margin-top: 15px;
+        }
+
+        .captured-card {
+            background-color: white;
+            border: 2px solid #ffcc80;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05);
+        }
+
+        .captured-card img {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+        }
+
+        .captured-card span {
+            font-size: 12px;
+            color: #e65100;
+            margin-top: 2px;
+        }
+
+        .warning-text {
+            color: #d32f2f;
+            font-size: 14px;
+            margin-top: 5px;
+            height: 18px;
+        }
+
+        #feedback-text {
+            font-size: 20px;
+            height: 24px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <!-- 도감 상단 램프 데코 -->
+    <div class="pokedex-decor">
+        <div class="main-lens"></div>
+        <div class="sub-light light-red"></div>
+        <div class="sub-light light-yellow"></div>
+        <div class="sub-light light-green"></div>
+    </div>
+
+    <!-- 디스플레이 액정 화면 -->
+    <div class="display-screen" id="display">
+        
+        <!-- 1. 시작 화면 -->
+        <div id="screen-start" class="screen-layout">
+            <h1>포켓몬 구구단 모험! ⚡</h1>
+            <h2>곱셈 구구를 외워 포켓몬을 잡자!</h2>
+            <img class="partner-ditto" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png" alt="파트너 메타몽">
+            <br>
+            <button class="big-btn" onclick="showScreen('screen-select')">모험 출발하기</button>
+            <div style="margin-top: 25px; font-size: 14px; color: #b0bec5; font-weight: normal; letter-spacing: 0.5px;">@yennyy_t</div>
+        </div>
+
+        <!-- 2. 설정 선택 화면 -->
+        <div id="screen-select" class="screen-layout hidden" style="width: 100%;">
+            <h2>어떤 단을 연습할까요?</h2>
+            <div class="grid-buttons" id="dan-buttons">
+                <!-- JS 동적 생성 -->
+            </div>
+
+            <h2>수학 모험 방식</h2>
+            <div style="display:flex; justify-content:center; gap:10px; margin-bottom:15px;">
+                <button class="btn-option mode-btn" onclick="selectMode('order', this)">기본(순서)</button>
+                <button class="btn-option mode-btn" onclick="selectMode('random', this)">심화(무작위)</button>
+            </div>
+
+            <button style="width:85%; background-color:#ef5350; border-color:#b71c1c; color:white; box-shadow:0 4px 0 #b71c1c;" onclick="prepareGame()">야생 포켓몬 찾기!</button>
+            <div id="select-warning" class="warning-text"></div>
+        </div>
+
+        <!-- 3. 실시간 로딩 화면 (포켓몬 데이터 패치 중) -->
+        <div id="screen-loading" class="screen-layout hidden" style="margin: auto;">
+            <div class="pokeball-spinner"></div>
+            <h2 style="margin-top: 20px; color:#ef5350;">야생 포켓몬이 숨어있는<br>풀숲을 수색 중입니다... 🌿</h2>
+        </div>
+
+        <!-- 4. 메인 게임 배틀 화면 -->
+        <div id="screen-game" class="screen-layout hidden" style="width: 100%;">
+            <!-- 상단 정보 게이지 -->
+            <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+                <span id="progress-text" style="font-size:16px; color:#555;">문제 1 / 10</span>
+                <div class="status-gauge" id="game-gauge">
+                    <!-- 미니 몬스터볼 게이지 동적 주입 -->
+                </div>
+            </div>
+
+            <!-- 야생 포켓몬 표시 영역 -->
+            <div class="wild-area">
+                <span class="wild-badge">야생의 포켓몬 출현!</span>
+                <h3 class="pokemon-name" id="wild-name">불러오는 중...</h3>
+                <div class="pokemon-sprite-container">
+                    <img class="pokemon-sprite" id="wild-sprite" src="" alt="포켓몬">
+                </div>
+            </div>
+
+            <!-- 문제 & 답변 영역 -->
+            <div id="question-text">7 x 8 = ?</div>
+            <input type="number" id="answer-input" placeholder="정답 입력!" autocomplete="off">
+            <br>
+            <button id="submit-btn" onclick="checkAnswer()" style="margin-top: 10px; width: 80%;">몬스터볼 던지기! 🔴</button>
+            <button id="giveup-btn" onclick="showScreen('screen-select')" style="margin-top: 5px; width: 80%; background-color: #b0bec5; border-color: #78909c; color: #37474f; box-shadow: 0 4px 0 #78909c; padding: 8px 24px; font-size: 16px;">처음으로</button>
+            
+            <div id="feedback-text"></div>
+        </div>
+
+        <!-- 5. 결과 완료 화면 -->
+        <div id="screen-result" class="screen-layout hidden" style="width: 100%;">
+            <h1>모험 완료! 🎉</h1>
+            <h2 id="final-score" style="color:#d32f2f;">10마리 중 8마리 포획 성공!</h2>
+            
+            <span style="font-size: 14px; color:#777;">내가 새로 포획한 포켓몬 도감:</span>
+            <div class="captured-grid" id="caught-list">
+                <!-- 내가 잡은 포켓몬들 썸네일 카드 동적 생성 -->
+            </div>
+
+            <div style="margin-top: 15px;">
+                <button onclick="prepareGame()" style="background-color: #8bc34a; border-color:#558b2f; box-shadow: 0 4px 0 #558b2f; color:white;">다시 모험하기</button>
+                <button onclick="showScreen('screen-select')" style="background-color: #ffff8d; border-color:#fbc02d; box-shadow: 0 4px 0 #fbc02d;">처음으로</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // 상태 변수 관리
+    let selectedDan = null;
+    let selectedMode = null;
+    let questions = [];
+    let currentIndex = 0;
+    let correctCount = 0;
+    let isChecking = false;
+
+    // 포켓몬 데이터 보관을 위한 배열 (10문제를 대비하여 10개의 포켓몬 저장)
+    let wildPokemons = [];
+    let caughtPokemons = []; // 정답을 맞혀 포획한 포켓몬들
+
+    // 오디오 합성 효과음 생성기 (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(type) {
+        try {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                // 귀엽고 청량한 상승 아르페지오 (E6 -> G6 -> C7)
+                const notes = [1318.51, 1567.98, 2093.00]; 
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                    
+                    gain.gain.setValueAtTime(0, now + idx * 0.08);
+                    gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.08 + 0.04);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+                    
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 0.3);
+                });
+            } else if (type === 'wrong') {
+                // 묵직한 실패음 (부저 효과음)
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(180, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.25);
+                
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'levelup') {
+                // 도감 완료 팡파레 효과음
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                notes.forEach((freq, idx) => {
+                    const singleOsc = audioCtx.createOscillator();
+                    const singleGain = audioCtx.createGain();
+                    singleOsc.connect(singleGain);
+                    singleGain.connect(audioCtx.destination);
+                    singleOsc.frequency.value = freq;
+                    singleGain.gain.setValueAtTime(0.1, now + idx * 0.1);
+                    singleGain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.25);
+                    singleOsc.start(now + idx * 0.1);
+                    singleOsc.stop(now + idx * 0.1 + 0.25);
+                });
+            }
+        } catch (e) {
+            console.log('AudioContext를 초기화할 수 없습니다.', e);
+        }
+    }
+
+    // 화면 이동 함수
+    function showScreen(screenId) {
+        document.getElementById('screen-start').classList.add('hidden');
+        document.getElementById('screen-select').classList.add('hidden');
+        document.getElementById('screen-loading').classList.add('hidden');
+        document.getElementById('screen-game').classList.add('hidden');
+        document.getElementById('screen-result').classList.add('hidden');
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    // 2~9단 선택 버튼 생성
+    const danContainer = document.getElementById('dan-buttons');
+    for (let i = 2; i <= 9; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'btn-option dan-btn';
+        btn.innerText = i + '단';
+        btn.onclick = function() { selectDan(i, btn); };
+        danContainer.appendChild(btn);
+    }
+
+    function selectDan(dan, btnElement) {
+        selectedDan = dan;
+        const buttons = document.querySelectorAll('.dan-btn');
+        buttons.forEach(btn => btn.classList.remove('selected'));
+        btnElement.classList.add('selected');
+        document.getElementById('select-warning').innerText = "";
+    }
+
+    function selectMode(mode, btnElement) {
+        selectedMode = mode;
+        const buttons = document.querySelectorAll('.mode-btn');
+        buttons.forEach(btn => btn.classList.remove('selected'));
+        btnElement.classList.add('selected');
+        document.getElementById('select-warning').innerText = "";
+    }
+
+    // 10개의 임의의 1세대 포켓몬 정보 불러오기 (Gen 1: ID 1~151)
+    async function fetchAdventurePokemons() {
+        wildPokemons = [];
+        const randomIds = [];
+        
+        // 중복되지 않는 10개의 1세대 포켓몬 ID 선출
+        while(randomIds.length < 10) {
+            const randId = Math.floor(Math.random() * 151) + 1;
+            if(!randomIds.includes(randId)) {
+                randomIds.push(randId);
+            }
+        }
+
+        // 병렬 Fetch 처리로 응답성 극대화
+        const pokemonPromises = randomIds.map(async (id) => {
+            try {
+                const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+                const data = await res.json();
+                
+                // 한국어 번역명 로드
+                const speciesRes = await fetch(data.species.url);
+                const speciesData = await speciesRes.json();
+                const koNameObj = speciesData.names.find(n => n.language.name === 'ko');
+                const nameKo = koNameObj ? koNameObj.name : data.name;
+
+                return {
+                    id: data.id,
+                    name: nameKo,
+                    sprite: data.sprites.other['official-artwork'].front_default || data.sprites.front_default
+                };
+            } catch (error) {
+                // 오류 대처용 디폴트 메타몽 백업 데이터
+                return {
+                    id: 132,
+                    name: "메타몽",
+                    sprite: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/132.png"
+                };
+            }
+        });
+
+        wildPokemons = await Promise.all(pokemonPromises);
+    }
+
+    // 게임 준비 단계
+    async function prepareGame() {
+        if (!selectedDan || !selectedMode) {
+            document.getElementById('select-warning').innerText = "구구단 단수와 모험 방식을 선택해 주세요!";
+            return;
+        }
+
+        showScreen('screen-loading');
+
+        // 포켓몬 10마리 API 실시간 조회
+        await fetchAdventurePokemons();
+
+        // 수식 문제 세팅 (1~9 곱하기 수식 생성)
+        questions = [];
+        let multipliers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        // 10문제 고정을 맞추기 위해 무작위 1개 수 추가
+        multipliers.push(Math.floor(Math.random() * 9) + 1);
+
+        if (selectedMode === 'random') {
+            for (let i = multipliers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [multipliers[i], multipliers[j]] = [multipliers[j], multipliers[i]];
+            }
+        }
+
+        questions = multipliers.map((m, idx) => ({
+            dan: selectedDan,
+            multiplier: m,
+            answer: selectedDan * m,
+            pokemon: wildPokemons[idx], // 포켓몬 1:1 매칭
+            firstTry: true // 첫 시도 정답 기록용 변수
+        }));
+
+        currentIndex = 0;
+        correctCount = 0;
+        caughtPokemons = [];
+        isChecking = false;
+
+        // 미니 몬스터볼 현황 게이지 생성
+        initGauge();
+
+        showScreen('screen-game');
+        showQuestion();
+    }
+
+    // 게이지 세팅 함수
+    function initGauge() {
+        const gaugeContainer = document.getElementById('game-gauge');
+        gaugeContainer.innerHTML = '';
+        for (let i = 0; i < 10; i++) {
+            const ball = document.createElement('div');
+            ball.className = 'gauge-ball';
+            // 미니 포켓볼 이미지 배경 추가
+            ball.style.backgroundImage = "url('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png')";
+            ball.id = `gauge-${i}`;
+            gaugeContainer.appendChild(ball);
+        }
+    }
+
+    // 현 문제 출제
+    function showQuestion() {
+        const q = questions[currentIndex];
+        
+        // 현재 위치 몬스터볼 게이지 활성화
+        document.querySelectorAll('.gauge-ball').forEach(b => b.classList.remove('active'));
+        const currentBall = document.getElementById(`gauge-${currentIndex}`);
+        if(currentBall) currentBall.classList.add('active');
+
+        // UI에 질문 정보 및 몬스터 정보 출력
+        document.getElementById('progress-text').innerText = `문제 ${currentIndex + 1} / 10`;
+        document.getElementById('wild-name').innerText = q.pokemon.name;
+        
+        const spriteEl = document.getElementById('wild-sprite');
+        spriteEl.src = q.pokemon.sprite;
+        spriteEl.className = 'pokemon-sprite'; // 애니메이션 및 스타일 초기화
+
+        document.getElementById('question-text').innerText = `${q.dan} x ${q.multiplier} = ?`;
+        
+        const ansInput = document.getElementById('answer-input');
+        ansInput.value = "";
+        ansInput.disabled = false;
+        ansInput.focus();
+
+        document.getElementById('submit-btn').disabled = false;
+        document.getElementById('feedback-text').innerText = "";
+    }
+
+    // 정답 체크하기
+    function checkAnswer() {
+        if (isChecking) return;
+
+        const ansInput = document.getElementById('answer-input');
+        const userInput = parseInt(ansInput.value);
+        const currentQuestion = questions[currentIndex];
+        const feedbackEl = document.getElementById('feedback-text');
+        const spriteEl = document.getElementById('wild-sprite');
+
+        if (isNaN(userInput)) {
+            feedbackEl.innerText = "답을 숫자로 써 주세요! 📝";
+            feedbackEl.style.color = "#ff8a65";
+            return;
+        }
+
+        isChecking = true;
+        ansInput.disabled = true;
+        document.getElementById('submit-btn').disabled = true;
+
+        const currentBall = document.getElementById(`gauge-${currentIndex}`);
+
+        if (userInput === currentQuestion.answer) {
+            // 정답 -> 포획 성공!
+            playBeep('correct');
+            feedbackEl.innerText = `성공! ${currentQuestion.pokemon.name}을(를) 잡았다! 🎉`;
+            feedbackEl.style.color = "#4CAF50";
+            
+            // 몬스터볼 안으로 빨려 들어가는 축소 회전 이펙트
+            spriteEl.classList.add('captured-animation');
+            
+            // 획득 리스트 저장
+            caughtPokemons.push(currentQuestion.pokemon);
+
+            // 첫 시도에 맞췄을 때만 정답 점수와 온전한 포켓볼 불빛 유지
+            if (currentQuestion.firstTry) {
+                correctCount++;
+                if (currentBall) {
+                    currentBall.style.opacity = "1";
+                }
+            } else {
+                // 재시도 끝에 성공했을 경우 (약간 불투명하게 표시)
+                if (currentBall) {
+                    currentBall.style.opacity = "0.7";
+                }
+            }
+
+            // 1.8초 후 기분 좋게 다음 문제로 이동
+            setTimeout(() => {
+                // 대기 시간 도중에 사용자가 '처음으로' 버튼을 눌러 나갔다면 타이머 실행을 정지
+                if (document.getElementById('screen-game').classList.contains('hidden')) {
+                    isChecking = false;
+                    return;
+                }
+                
+                isChecking = false;
+                currentIndex++;
+                if (currentIndex < 10) {
+                    showQuestion();
+                } else {
+                    showResult();
+                }
+            }, 1800);
+
+        } else {
+            // 오답 -> 포켓몬 버둥거림 및 재도전 기회 제공!
+            playBeep('wrong');
+            feedbackEl.innerText = `아쉬워요! 다시 한번 생각해봐! 🤔`;
+            feedbackEl.style.color = "#F44336";
+
+            // 포켓몬이 버둥거리며 탈출을 거부하는 좌우 흔들림 애니메이션 부여
+            spriteEl.classList.add('shake-animation');
+
+            // 첫 시도 실패 기록 (이 문제는 이후 정답을 맞춰도 점수에는 반영되지 않으나, 도감에는 획득됨)
+            currentQuestion.firstTry = false;
+
+            // 1.5초간 메시지를 인지시킨 후 입력 필드를 초기화하여 다시 풀 수 있게 유도
+            setTimeout(() => {
+                // 대기 시간 도중에 사용자가 '처음으로' 버튼을 눌러 나갔다면 타이머 실행을 정지
+                if (document.getElementById('screen-game').classList.contains('hidden')) {
+                    isChecking = false;
+                    return;
+                }
+
+                spriteEl.classList.remove('shake-animation');
+                feedbackEl.innerText = "";
+                ansInput.value = "";
+                ansInput.disabled = false;
+                document.getElementById('submit-btn').disabled = false;
+                ansInput.focus();
+                isChecking = false;
+            }, 1500);
+        }
+    }
+
+    // 엔터키 입력 이벤트 리스너
+    document.getElementById('answer-input').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            checkAnswer();
+        }
+    });
+
+    // 최종 결과 화면
+    function showResult() {
+        playBeep('levelup');
+        document.getElementById('final-score').innerText = `10마리 중 ${correctCount}마리 포획 성공!`;
+        
+        // 포획한 도감 목록 채우기
+        const caughtListContainer = document.getElementById('caught-list');
+        caughtListContainer.innerHTML = '';
+
+        if (caughtPokemons.length === 0) {
+            caughtListContainer.innerHTML = '<div style="grid-column: 1 / -1; padding:20px; color:#999;">포획한 포켓몬이 없어요.. 다시 모험을 떠나볼까요? 🥺</div>';
+        } else {
+            caughtPokemons.forEach(pokemon => {
+                const card = document.createElement('div');
+                card.className = 'captured-card';
+                card.innerHTML = `
+                    <img src="${pokemon.sprite}" alt="${pokemon.name}">
+                    <span>${pokemon.name}</span>
+                `;
+                caughtListContainer.appendChild(card);
+            });
+        }
+
+        showScreen('screen-result');
+    }
+
+</script>
+
+</body>
+</html>
